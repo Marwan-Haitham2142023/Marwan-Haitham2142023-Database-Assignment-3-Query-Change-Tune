@@ -1,0 +1,38 @@
+-- 10.1
+
+-- ============================================================
+-- Task 10 - The CTO's Question
+-- "When should we use numbers and when should we use GUIDs for ids?"
+--
+-- Short answer: numbers (INT/BIGINT) for internal, high-volume keys;
+-- GUIDs only when the key must be generated independently by many
+-- disconnected clients, or when merging databases, and then use
+-- NEWSEQUENTIALID() rather than NEWID().
+--
+-- Numbers:
+--   + 4 bytes (INT) or 8 bytes (BIGINT) instead of 16 bytes.
+--   + Monotonic, so a clustered key appends to the end of the index:
+--     no random page splits, less fragmentation, smaller nonclustered
+--     indexes and smaller backups.
+--   + Easy to read, sort and debug; good for URLs and reports.
+--   - The database must generate them, so an offline client cannot
+--     create a final id without a round trip.
+--   - They expose volume (invoice 1, 2, 3...) and are easy to guess.
+--
+-- GUIDs (UNIQUEIDENTIFIER):
+--   + Can be generated anywhere without asking the database, which is
+--     useful for offline apps, multi-tenant imports and distributed
+--     writes.
+--   + Globally unique, so databases can be merged without clashes.
+--   + Hard to guess, which helps when an id is exposed in a URL.
+--   - 16 bytes, and NEWID() is random: as a clustered key it inserts
+--     into random pages, causing page splits and fragmentation.
+--   - Larger indexes, more I/O and more memory per row.
+--   - Hard to read and to type by hand.
+--
+-- Recommendation for this LMS: keep INT/BIGINT identity keys for
+-- internal tables. If an external, public identifier is needed, add a
+-- separate GUID column with NEWSEQUENTIALID() and a unique index, or
+-- expose an unguessable slug/number, instead of making the clustered
+-- primary key a random GUID.
+-- ============================================================
